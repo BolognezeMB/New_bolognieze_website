@@ -13,6 +13,10 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(ROOT, 'assets/websites/index.html'))
 })
 
+app.get('/aboutWebsite', (req, res) => {
+    res.sendFile(path.join(ROOT, 'assets/websites/aboutW.html'))
+})
+
 app.get('/api/status', (req, res) => {
     res.json({ ok: true });
 });
@@ -23,7 +27,7 @@ app.use(express.static(ROOT));
 
 // 4. Errors
 app.use((req, res) => {
-    res.status(404).send('Nie znaleziono');
+    res.status(404).sendFile(path.join(ROOT, 'assets/errors/404.html'));
 });
 
 app.listen(3000, () => console.log('http://localhost:3000'));

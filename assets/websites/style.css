@@ -1,6 +1,6 @@
 body{
     display: flex;
-    background-color:black;
+    background-color:rgb(0, 0, 0);
     color: white;
     font-family: 'Courier New';
     font-size: larger;
@@ -28,17 +28,46 @@ main{
     margin-right: 20px;
 }
 
-
-
-ul{
-    list-style-type: circle;
+div{
+    margin-top: 7.5%;
 }
 
 
+
+ul{
+    list-style-type: disc;
+}
+li{
+    margin-bottom: 20px;
+}
+
 a{
-    background-color: white;
-    color: black;
+    color: white;
     font-size: x-large;
+    transition: 0.2s;
+    text-decoration:none;
+}
+a:hover{
+    color: rgb(235, 1, 101);
+    transition: 0.1s;
+}
+
+h1, h2{
+    color:rgb(235, 1, 101);
+}
+
+
+
+.ERROR{
+    text-align: center;
+    font-size: xx-large;
+    margin: auto;
+
+}
+
+.ERROR > h1{
+    color:red;
+
 }
 
 
