@@ -1,0 +1,23 @@
+{
+  "name": "new_bolognieze_webiste",
+  "version": "1.0.0",
+  "description": "bologneze website",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BolognezeMB/New_bolognieze_webiste.git"
+  },
+  "author": "Michał Boliński",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/BolognezeMB/New_bolognieze_webiste/issues"
+  },
+  "homepage": "https://github.com/BolognezeMB/New_bolognieze_webiste#readme",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
