@@ -28,6 +28,10 @@ main{
     margin-right: 20px;
 }
 
+section{
+    width: 100%;
+}
+
 div{
     margin-top: 7.5%;
 }
@@ -35,20 +39,25 @@ div{
 
 
 ul{
-    list-style-type: disc;
+    list-style-type:square;
+    list-style-position: outside;
 }
 li{
     margin-bottom: 20px;
 }
+li::marker{
+    color: rgb(235, 1, 101);
+}
 
 a{
     color: white;
-    font-size: x-large;
     transition: 0.2s;
-    text-decoration:none;
+    text-decoration: none;
+    text-shadow: 3px 3px 1px rgb(235, 1, 101);
 }
 a:hover{
     color: rgb(235, 1, 101);
+    text-shadow: 1px 1px 2px white;
     transition: 0.1s;
 }
 

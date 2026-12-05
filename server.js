@@ -13,13 +13,21 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(ROOT, 'assets/websites/index.html'))
 })
 
-app.get('/aboutWebsite', (req, res) => {
-    res.sendFile(path.join(ROOT, 'assets/websites/aboutW.html'))
+app.get('/about', (req, res) => {
+    res.sendFile(path.join(ROOT, 'assets/websites/about.html'))
+})
+
+app.get('/hardware', (req, res) => {
+    res.sendFile(path.join(ROOT, 'assets/websites/hardware.html'))
 })
 
 app.get('/api/status', (req, res) => {
     res.json({ ok: true });
 });
+
+app.get('/dupaaa', (req, res) => {
+    res.send("DUPSZTAL")
+})
 
 
 // 3. Static files

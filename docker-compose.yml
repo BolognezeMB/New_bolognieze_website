@@ -1,22 +1,12 @@
 services:
-  main:
-    build: https://github.com/BolognezeMB/New_bolognieze_webiste.git
-    ports:
-      - "8080:80"
-
-  galeria:
-    build: https://github.com/
-    ports:
-      - "8081:80"
-
-  forum:
-    build: https://github.com/
-    ports:
-      - "8082:3000"
+  web:
+    build: .
+    command: bun --watch run server.js
     volumes:
-      - forum_data:/app/data
-
-volumes:
-  forum_data:
-
-  # TEST DOCKER FILE
+      - ./assets:/app/assets
+      - ./server.js:/app/server.js
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+    restart: unless-stopped
