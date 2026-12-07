@@ -1,11 +1,13 @@
 const express = require('express');
+const https = require('https');
+const http = require('http');
+const fs = require('fs');
 const path = require('path');
 
 const app = express();
 const ROOT = path.join(__dirname, '/');
 
 const helmet = require('helmet');
-
 const rateLimit = require('express-rate-limit');
 
 const limiter = rateLimit({
@@ -15,13 +17,11 @@ const limiter = rateLimit({
     legacyHeaders: false,
 });
 
-
-
 // 1. Web browser requests
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use(helmet()); // security I guess
+//app.use(helmet()); // security I guess
 app.use(limiter);
 app.disable('x-powered-by');
 
@@ -37,6 +37,11 @@ app.get('/about', (req, res) => {
 app.get('/hardware', (req, res) => {
     res.sendFile(path.join(ROOT, 'assets/websites/hardware.html'))
 })
+
+app.get('/css', (req, res) => {
+    res.sendFile(path.join(ROOT, 'assets/websites/style.css'))
+})
+
 
 app.get('/api/status', (req, res) => {
     res.json({ ok: true });
@@ -55,4 +60,15 @@ app.use((req, res) => {
     res.status(404).sendFile(path.join(ROOT, 'assets/errors/404.html'));
 });
 
-app.listen(3000, () => console.log('http://localhost:3000'));
+const sslOptions = {
+    key: fs.readFileSync(path.join(__dirname, 'ssl/key.pem')),
+    cert: fs.readFileSync(path.join(__dirname, 'ssl/cert.pem')),
+};
+
+http.createServer(app).listen(80, '0.0.0.0', () => {
+    console.log('HTTP:  http://0.0.0.0:80');
+});
+
+https.createServer(sslOptions, app).listen(443, '0.0.0.0', () => {
+    console.log('HTTPS: https://0.0.0.0:443');
+});

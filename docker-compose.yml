@@ -5,8 +5,8 @@ services:
     volumes:
       - ./assets:/app/assets
       - ./server.js:/app/server.js
+      - ./ssl:/app/ssl
     ports:
-      - "3000:3000"
-    environment:
-      - PORT=3000
+      - "80:80"
+      - "443:443"
     restart: unless-stopped
