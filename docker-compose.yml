@@ -2,6 +2,8 @@ services:
   web:
     build: .
     command: bun --watch run server.js
+    environment:
+      - DOMAIN=bologneze.zapto.org
     volumes:
       - ./assets:/app/assets
       - ./server.js:/app/server.js
