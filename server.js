@@ -61,8 +61,8 @@ app.use((req, res) => {
 });
 
 const sslOptions = {
-    key: fs.readFileSync(path.join(__dirname, 'ssl/key.pem')),
-    cert: fs.readFileSync(path.join(__dirname, 'ssl/cert.pem')),
+    key: fs.readFileSync(path.join(__dirname, `/etc/letsencrypt/live/${domain}/privkey.pem`)),
+    cert: fs.readFileSync(path.join(__dirname, `/etc/letsencrypt/live/${domain}/fullchain.pem`)),
 };
 
 http.createServer(app).listen(80, '0.0.0.0', () => {

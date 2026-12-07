@@ -6,6 +6,7 @@ services:
       - ./assets:/app/assets
       - ./server.js:/app/server.js
       - ./ssl:/app/ssl
+      - /etc/letsencrypt:/etc/letsencrypt:ro
     ports:
       - "80:80"
       - "443:443"
