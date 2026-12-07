@@ -60,6 +60,8 @@ app.use((req, res) => {
     res.status(404).sendFile(path.join(ROOT, 'assets/errors/404.html'));
 });
 
+domain = "bologneze.zapto.org"
+
 const sslOptions = {
     key: fs.readFileSync(path.join(__dirname, `/etc/letsencrypt/live/${domain}/privkey.pem`)),
     cert: fs.readFileSync(path.join(__dirname, `/etc/letsencrypt/live/${domain}/fullchain.pem`)),
