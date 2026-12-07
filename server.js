@@ -60,11 +60,9 @@ app.use((req, res) => {
     res.status(404).sendFile(path.join(ROOT, 'assets/errors/404.html'));
 });
 
-const domain = process.env.DOMAIN
-
 const sslOptions = {
-    key: fs.readFileSync(path.join(__dirname, `/etc/letsencrypt/live/${domain}/privkey.pem`)),
-    cert: fs.readFileSync(path.join(__dirname, `/etc/letsencrypt/live/${domain}/fullchain.pem`)),
+    key: fs.readFileSync(path.join(__dirname, 'ssl/key.pem')),
+    cert: fs.readFileSync(path.join(__dirname, 'ssl/cert.pem')),
 };
 
 http.createServer(app).listen(80, '0.0.0.0', () => {

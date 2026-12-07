@@ -10,6 +10,6 @@ RUN bun install --production
 
 COPY --chown=bun:bun . ./
 
-EXPOSE 80
+EXPOSE 80 443
 
 CMD ["bun", "run", "server.js"]
