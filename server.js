@@ -4,9 +4,26 @@ const path = require('path');
 const app = express();
 const ROOT = path.join(__dirname, '/');
 
+const helmet = require('helmet');
+
+const rateLimit = require('express-rate-limit');
+
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minut
+    max: 200, // max 200 zapytań z jednego IP w tym oknie
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+
+
 // 1. Web browser requests
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+app.use(helmet()); // security I guess
+app.use(limiter);
+app.disable('x-powered-by');
 
 // 2. API
 app.get('/', (req, res) => {

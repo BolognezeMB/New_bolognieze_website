@@ -33,7 +33,7 @@ section{
 }
 
 div{
-    margin-top: 7.5%;
+    margin-top: 7%;
 }
 
 
@@ -79,6 +79,14 @@ h1, h2{
 
 }
 
+.discord{
+    color:white;
+    text-shadow: 3px 3px 1px blueviolet;
+}
+.discord:hover{
+    color: blueviolet;
+    text-shadow: 1px 1px 2px white;
+}
 
 .hoverBrighten{
     background-color: none;
