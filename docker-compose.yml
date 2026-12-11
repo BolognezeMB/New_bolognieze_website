@@ -2,6 +2,10 @@ services:
   web:
     build: .
     command: bun --watch run server.js
+    env_file:
+      - .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./assets:/app/assets
       - ./server.js:/app/server.js
