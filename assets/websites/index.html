@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+
     <link rel="stylesheet" href="/assets/websites/style.css">
     <link rel="icon" href="/assets/images/malinka.png">
 
@@ -11,62 +11,70 @@
 </head>
 <body>
     <menu>
-   <!-- <img src="/assets/images/malinka.png" width="100px"> -->
+        <!-- <img src="/assets/images/malinka.png" width="100px"> -->
         <h1>Bologneze</h1>
         <ul>
-            <li><a href="/dupa">TEST 404</a></li>
             <li><a href="https://discord.gg/unqXeqAKdR" class="discord">Discord serwerowy</a></li>
             <li><a href="/about">O stronie</a></li>
             <li><a href="/hardware">Sprzęty</a></li>
+            <li><a href="/adminpanel">admin</a></li>
         </ul>
     </menu>
-    
+
     <section>
-    <header>
-        <h1>Strona główna Bologneze</h1>
-        <p>Autor: Tuptap</p>
-    </header>
-    
-    <main>
-        <div id="posts">Ładowanie...</div>
+        <header>
+            <h1>Strona główna Bologneze</h1>
+            <p>Autor: Tuptap</p>
+        </header>
 
-<script>
-    // Loading posts from the database
-    async function loadPosts() {
-    const container = document.getElementById('posts');
-    try {
-        const res = await fetch('/api/db/main');
-        if (!res.ok) throw new Error('Błąd odpowiedzi serwera');
+        <main>
+            <div id="posts">Ładowanie...</div>
 
-        const data = await res.json();
-        container.innerHTML = '';
+            <script>
+                // Loading posts from the database
+                async function loadPosts() {
+                    const container = document.getElementById('posts');
+                    try {
+                        const res = await fetch('/api/db/MAIN');
 
-        if (!data.posts || data.posts.length === 0) {
-        container.textContent = 'Brak wpisów.';
-        return;
-        }
+                        if (res.status === 404) {
+                            container.textContent = 'Brak wpisów.';
+                            return;
+                        }
 
-        for (const post of data.posts) {
-        const article = document.createElement('article');
+                        if (!res.ok) {
+                            throw new Error(`HTTP ${res.status}`);
+                        }
 
-        const title = document.createElement('h2');
-        title.textContent = post.name;
+                        const data = await res.json();
+                        container.innerHTML = '';
 
-        const body = document.createElement('p');
-        body.textContent = post.content;
+                        if (!data.posts || data.posts.length === 0) {
+                            container.textContent = 'Brak wpisów.';
+                            return;
+                        }
 
-        article.append(title, body);
-        container.appendChild(article);
-        }
-    } catch (err) {
-        container.textContent = 'Nie udało się wczytać treści z bazy.';
-        console.error(err);
-    }
-    }
+                        for (const post of data.posts) {
+                            const article = document.createElement('article');
 
-    loadPosts();
-</script>
-    </main>
+                            const title = document.createElement('h2');
+                            title.textContent = post.name;
+
+                            const body = document.createElement('div');
+                            body.innerHTML = post.content ?? '';
+
+                            article.append(title, body);
+                            container.appendChild(article);
+                        }
+                    } catch (err) {
+                        container.textContent = 'Nie udało się wczytać treści z bazy.';
+                        console.error(err);
+                    }
+                }
+
+                loadPosts();
+            </script>
+        </main>
     </section>
 </body>
 </html>

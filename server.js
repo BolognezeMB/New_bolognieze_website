@@ -37,42 +37,39 @@ app.disable('x-powered-by');
 app.get('/css', (req, res) => {
     res.sendFile(path.join(ROOT, 'assets/websites/style.css'));
 });
-///  BAZA
-app.get('/api/db/main', async (req, res) => {
+const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || Bun.env.ADMIN_PASSWORD || '').trim();
+
+function requireAdmin(req, res, next) {
+    const provided = (req.get('x-admin-password') || '').trim();
+
+    /*console.log('[AUTH DEBUG]', {
+        hasEnv: Boolean(ADMIN_PASSWORD),
+        envLen: ADMIN_PASSWORD.length,
+        hasHeader: Boolean(provided),
+        headerLen: provided.length,
+        match: provided === ADMIN_PASSWORD
+    }); */
+
+    if (!ADMIN_PASSWORD) {
+        return res.status(500).json({ error: 'Brak ADMIN_PASSWORD w kontenerze' });
+    }
+
+    if (!provided || provided !== ADMIN_PASSWORD) {
+        return res.status(401).json({ error: 'Złe hasło lub brak nagłówka x-admin-password' });
+    }
+
+    next();
+}
+app.post('/api/admin/verify', requireAdmin, (req, res) => {
+    res.json({ ok: true });
+});
+
+/// BAZA
+app.get('/api/db/categories', requireAdmin, async (req, res) => {
     try {
-        const rows = await db`
-            SELECT id_post, name, content, created_at
-            FROM posts
-            WHERE site_name = "MAIN"
-            ORDER BY content DESC;
-        `;
-        res.json({ posts: rows });
-    } catch (err) {
-        console.error('Błąd pobierania wpisów:', err);
-        res.status(500).json({ error: 'Nie udało się pobrać wpisów' });
-    }
-});
-
-app.get('/api/db/all', async (req, res) => {
-    try{
-        const rows = await db`
-            SELECT *
-            FROM posts
-            ORDER BY id_post;
-        `;
-        res.json({posts: rows});
-    } catch (err) {
-        console.error('Błąd pobierania wpisów:', err);
-        res.status(500).json({ error: 'Nie udało się pobrać wpisów' });
-    }
-});
-
-app.get('/api/db/categories', async (req, res) => {
-    try{
         const rows = await db`SHOW COLUMNS FROM posts LIKE 'site_name'`;
         const columnType = rows[0]?.Type || '';
 
-        // Wyciąga wartości ze stringa typu: enum('MAIN','HARDWARE','ABOUT')
         const match = columnType.match(/^enum\((.+)\)$/i);
         const values = match
             ? match[1]
@@ -82,8 +79,53 @@ app.get('/api/db/categories', async (req, res) => {
 
         res.json({ values });
     } catch (err) {
+        console.error('Błąd pobierania kategorii:', err);
+        res.status(500).json({ error: 'Nie udało się pobrać kategorii' });
+    }
+});
+
+app.get('/api/db/:site', async (req, res) => {
+    const site = String(req.params.site || '').trim().toUpperCase();
+    console.log("Get from site: " + site);
+    if (!site) {
+        return res.status(400).json({ error: 'Brak podstrony' });
+    }
+
+    if (site === 'ALL') {
+        try {
+            const rows = await db`
+                SELECT *
+                FROM posts
+                ORDER BY id_post DESC
+            `;
+
+            if (rows.length === 0) {
+                return res.status(404).json({ error: 'Podstrona nie istnieje lub brak wpisów' });
+            }
+
+            return res.json({ posts: rows });
+        } catch (err) {
+            console.error('Błąd pobierania wpisów:', err);
+            return res.status(400).json({ error: 'Niepoprawna lub nieistniejąca podstrona' });
+        }
+    }
+
+    try {
+        const rows = await db`
+            SELECT id_post, name, content, site_name, placement, created_at
+            FROM posts
+            WHERE site_name = ${site}
+            ORDER BY placement IS NULL, placement ASC, id_post DESC
+        `;
+
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Podstrona nie istnieje lub brak wpisów' });
+        }
+
+        res.json({ posts: rows });
+    } catch (err) {
         console.error('Błąd pobierania wpisów:', err);
-        res.status(500).json({ error: 'Nie udało się pobrać wpisów' });
+        res.status(400).json({ error: 'Niepoprawna lub nieistniejąca podstrona' });
     }
 });
 
@@ -94,7 +136,7 @@ function normalizePlacement(val) {
     return num;
 }
 
-app.post('/api/posts', async (req, res) => {
+app.post('/api/posts', requireAdmin, async (req, res) => {
     const { name, content, site_name, placement } = req.body;
 
     if (!name || !site_name) {
@@ -117,7 +159,7 @@ app.post('/api/posts', async (req, res) => {
         res.status(500).json({ error: 'Błąd bazy danych' });
     }
 });
-app.put('/api/posts/:id', async (req, res) => {
+app.put('/api/posts/:id', requireAdmin, async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).json({ error: 'Nieprawidłowe ID wpisu' });
@@ -139,7 +181,6 @@ app.put('/api/posts/:id', async (req, res) => {
             UPDATE posts
             SET name = ${name},
                 content = ${content ?? ''},
-                site_name = ${site_name ?? null},
                 placement = ${parsedPlacement}
             WHERE id_post = ${id}
         `;
@@ -154,7 +195,7 @@ app.put('/api/posts/:id', async (req, res) => {
         res.status(500).json({ error: 'Błąd bazy danych' });
     }
 });
-app.delete('/api/posts/:id', async (req, res) => {
+app.delete('/api/posts/:id', requireAdmin, async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {
         return res.status(400).json({ error: 'Nieprawidłowe ID wpisu' });

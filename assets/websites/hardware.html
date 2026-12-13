@@ -24,42 +24,45 @@
     </header>
     
     <main>
-        <div>
-            <h2>Komputery i laptopy</h2>
-            <p>
-                Mam 1 PC i kilka laptopów:
-            </p>
-                <ul>
-                    <li>PC</li>
-                    <ul>
-                        <li>Ubuntu</li>
-                        <li>Intel i5 11th gen</li>
-                        <li>16 GB RAM DDR4</li>
-                        <li>1 TB SSD nvme</li>
-                        <li>NVIDIA RTX 3060</li>
-                    </ul>
-                    <li>Lenovo Thinkpad T480s - daily drive laptop</li>
-                    <ul>
-                        <li>Fedora</li>
-                        <li>Intel i5 8th gen</li>
-                        <li>16 GB RAM</li>
-                        <li>256 GB SSD</li>
-                    </ul>
-                    <li>Lenovo IdeaPad S12 - cudo z giełdy (za które lekko przepłaciłem, ale cóż)</li>
-                    <ul>
-                        <li>Void, Debian, Windows 7</li>
-                        <li>Intel Atom N270</li>
-                        <li>2 GB RAM DDR2 (shoutout <a href="https://klipcio.eu">PFilip</a>)</li>
-                        <li>240GB HDD (w planach wymiana na 64GB SSD)</li>
-                    </ul>
-                    <li>Toshiba Satellite jakiś</li>
-                    <ul>
-                        <li>512 MB RAM</li>
-                        <li>Lipny procesor</li>
-                        <li>Ledwo działający HDD</li>
-                    </ul>
-                </ul>
+        <div id="posts">
+            Ładownie treści...
         </div>
+        <script>
+        // Loading posts from the database
+        async function loadPosts() {
+        const container = document.getElementById('posts');
+        try {
+            const res = await fetch('/api/db/HARDWARE');
+            if (!res.ok) throw new Error('Błąd odpowiedzi serwera');
+
+            const data = await res.json();
+            container.innerHTML = '';
+
+            if (!data.posts || data.posts.length === 0) {
+                container.textContent = 'Brak wpisów.';
+                return;
+            }
+
+            for (const post of data.posts) {
+                const article = document.createElement('article');
+
+                const title = document.createElement('h2');
+                title.textContent = post.name;
+
+                const body = document.createElement('div');
+                body.innerHTML = post.content;
+
+                article.append(title, body);
+                container.appendChild(article);
+            }
+        } catch (err) {
+            container.textContent = 'Nie udało się wczytać treści z bazy. ' + err;
+            console.error(err);
+        }
+        }
+
+        loadPosts();
+    </script>
     </main>
     </section>
 </body>
