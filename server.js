@@ -34,14 +34,16 @@ app.use(express.urlencoded({ extended: true }));
 app.use(limiter);
 app.disable('x-powered-by');
 
-app.get('/', (req, res) => {
-    res.sendFile(path.join(ROOT, 'assets/websites/index.html'));
+app.get('/css', (req, res) => {
+    res.sendFile(path.join(ROOT, 'assets/websites/style.css'));
 });
+///  BAZA
 app.get('/api/db/main', async (req, res) => {
     try {
         const rows = await db`
             SELECT id_post, name, content, created_at
-            FROM main
+            FROM posts
+            WHERE site_name = "MAIN"
             ORDER BY content DESC;
         `;
         res.json({ posts: rows });
@@ -49,6 +51,128 @@ app.get('/api/db/main', async (req, res) => {
         console.error('Błąd pobierania wpisów:', err);
         res.status(500).json({ error: 'Nie udało się pobrać wpisów' });
     }
+});
+
+app.get('/api/db/all', async (req, res) => {
+    try{
+        const rows = await db`
+            SELECT *
+            FROM posts
+            ORDER BY id_post;
+        `;
+        res.json({posts: rows});
+    } catch (err) {
+        console.error('Błąd pobierania wpisów:', err);
+        res.status(500).json({ error: 'Nie udało się pobrać wpisów' });
+    }
+});
+
+app.get('/api/db/categories', async (req, res) => {
+    try{
+        const rows = await db`SHOW COLUMNS FROM posts LIKE 'site_name'`;
+        const columnType = rows[0]?.Type || '';
+
+        // Wyciąga wartości ze stringa typu: enum('MAIN','HARDWARE','ABOUT')
+        const match = columnType.match(/^enum\((.+)\)$/i);
+        const values = match
+            ? match[1]
+                  .split(',')
+                  .map((v) => v.trim().replace(/^'|'$/g, '').replace(/''/g, "'"))
+            : [];
+
+        res.json({ values });
+    } catch (err) {
+        console.error('Błąd pobierania wpisów:', err);
+        res.status(500).json({ error: 'Nie udało się pobrać wpisów' });
+    }
+});
+
+function normalizePlacement(val) {
+    if (val === '' || val === null || val === undefined) return null;
+    const num = Number(val);
+    if (!Number.isInteger(num) || num < 0) return NaN;
+    return num;
+}
+
+app.post('/api/posts', async (req, res) => {
+    const { name, content, site_name, placement } = req.body;
+
+    if (!name || !site_name) {
+        return res.status(400).json({ error: 'Brakuje nazwy lub kategorii' });
+    }
+
+    const parsedPlacement = normalizePlacement(placement);
+    if (Number.isNaN(parsedPlacement)) {
+        return res.status(400).json({ error: 'Placement musi być liczbą całkowitą >= 0' });
+    }
+
+    try {
+        await db`
+            INSERT INTO posts (name, content, site_name, placement)
+            VALUES (${name}, ${content ?? ''}, ${site_name}, ${parsedPlacement})
+        `;
+        res.status(201).json({ ok: true });
+    } catch (err) {
+        console.error('Błąd zapisu:', err);
+        res.status(500).json({ error: 'Błąd bazy danych' });
+    }
+});
+app.put('/api/posts/:id', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ error: 'Nieprawidłowe ID wpisu' });
+    }
+
+    const { name, content, site_name, placement } = req.body;
+
+    if (!name) {
+        return res.status(400).json({ error: 'Brakuje nazwy wpisu' });
+    }
+
+    const parsedPlacement = normalizePlacement(placement);
+    if (Number.isNaN(parsedPlacement)) {
+        return res.status(400).json({ error: 'Placement musi być liczbą całkowitą >= 0' });
+    }
+
+    try {
+        const result = await db`
+            UPDATE posts
+            SET name = ${name},
+                content = ${content ?? ''},
+                site_name = ${site_name ?? null},
+                placement = ${parsedPlacement}
+            WHERE id_post = ${id}
+        `;
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Nie znaleziono wpisu' });
+        }
+
+        res.json({ ok: true });
+    } catch (err) {
+        console.error('Błąd aktualizacji:', err);
+        res.status(500).json({ error: 'Błąd bazy danych' });
+    }
+});
+app.delete('/api/posts/:id', async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+        return res.status(400).json({ error: 'Nieprawidłowe ID wpisu' });
+    }
+
+    try {
+        await db`DELETE FROM posts WHERE id_post = ${id}`;
+        res.json({ ok: true });
+    } catch (err) {
+        console.error('Błąd usuwania wpisu:', err);
+        res.status(500).json({ error: 'Błąd bazy danych' });
+    }
+});
+
+//   PODSTRONY
+
+app.get('/', (req, res) => {
+    res.sendFile(path.join(ROOT, 'assets/websites/index.html'));
 });
 
 app.get('/about', (req, res) => {
@@ -59,9 +183,11 @@ app.get('/hardware', (req, res) => {
     res.sendFile(path.join(ROOT, 'assets/websites/hardware.html'));
 });
 
-app.get('/css', (req, res) => {
-    res.sendFile(path.join(ROOT, 'assets/websites/style.css'));
+app.get('/adminpanel', (req, res) => {
+    res.sendFile(path.join(ROOT, 'assets/management/admin_panel.html'));
 });
+
+//  TESTY
 
 app.get('/api/status', (req, res) => {
     res.json({ ok: true });
@@ -82,6 +208,8 @@ app.get('/api/db/test', async (req, res) => {
 app.get('/dupaaa', (req, res) => {
     res.send('DUPSZTAL');
 });
+
+//  CAŁA RESZTA FUNKCJONALNOŚCI
 
 app.use(express.static(ROOT));
 

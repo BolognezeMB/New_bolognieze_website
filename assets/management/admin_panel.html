@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="/assets/websites/style.css">
+    <link rel="icon" href="/assets/images/malinka.png">
+
+    <title>Bologneze Admin Panel</title>
+</head>
+<body>
+    <script>
+        /*
+        const ADMIN_PASSWORD = "123"; // w przeglądarce nie ma process.env
+
+        const password = window.prompt("Admin password", "123");
+        if (password !== ADMIN_PASSWORD) {
+            window.location.href = "/"; // '=' zamiast wywołania ()
+        } else {
+            alert("Zalogowano jako administrator");
+        } */
+    </script>
+
+    <menu>
+        <h1>Bologneze admin panel</h1>
+        <ul>
+            <li><a href="/">Strona główna</a></li>
+        </ul>
+    </menu>
+
+    <section>
+        <header>
+            <h1>Admin panel bologneze</h1>
+        </header>
+
+        <main style="text-align: center;">
+            <form id="postForm">
+                <h2>Nowy wpis</h2>
+
+                <label>
+                    Kategoria:
+                    <select id="cat" name="site_name">
+                        <option value="">Ładowanie...</option>
+                    </select>
+                </label>
+
+                <script>
+                    async function categoriesChoice() {
+                        const select = document.getElementById('cat');
+                        try {
+                            const res = await fetch('/api/db/categories');
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                            const data = await res.json();
+                            const categories = data.values || [];
+
+                            select.innerHTML = '';
+
+                            if (categories.length === 0) {
+                                const opt = document.createElement('option');
+                                opt.value = '';
+                                opt.textContent = 'Brak kategorii';
+                                select.appendChild(opt);
+                                return;
+                            }
+
+                            for (const category of categories) {
+                                const option = document.createElement('option');
+                                option.value = category;
+                                option.textContent = category;
+                                select.appendChild(option);
+                            }
+                        } catch (err) {
+                            console.error('Błąd pobierania kategorii:', err);
+                            select.innerHTML = '<option value="">Błąd ładowania</option>';
+                        }
+                    }
+
+                    categoriesChoice();
+                </script>
+
+                <label>
+                    Tytuł wpisu:
+                    <input type="text" id="name" name="name" required>
+                </label>
+                <br>
+
+                <label>
+                    Treść:
+                    <textarea id="content" name="content" rows="6" cols="150" required></textarea>
+                </label>
+                <br>
+
+                <label>
+                    Placement:
+                    <input type="number" id="placement" name="placement" step="1" min="0">
+                </label>
+                <br>
+
+                <button type="submit">Dodaj wpis</button>
+            </form>
+
+            <br>
+            <h2>Zamieszczone posty</h2>
+            <div id="posts">
+                Ładowanie zawartości...
+            </div>
+
+            <script>
+                function attachMinGuard(input, minVal = 0) {
+                    input.min = String(minVal);
+                    input.addEventListener('input', () => {
+                        if (input.value !== '' && Number(input.value) < minVal) {
+                            input.value = String(minVal);
+                        }
+                    });
+                }
+
+                attachMinGuard(document.getElementById('placement'), 0);
+
+                // Loading posts from the database
+                async function loadPosts() {
+                    const container = document.getElementById('posts');
+                    try {
+                        const res = await fetch('/api/db/all');
+                        if (!res.ok) throw new Error('Błąd odpowiedzi serwera');
+
+                        const data = await res.json();
+                        container.innerHTML = '';
+
+                        if (!data.posts || data.posts.length === 0) {
+                            container.textContent = 'Brak wpisów.';
+                            return;
+                        }
+
+                        for (const post of data.posts) {
+                            const form = document.createElement('form');
+                            form.dataset.id = post.id_post;
+                            form.method = "post";
+                            form.className = "edit";
+
+                            const title = document.createElement('input');
+                            title.type = 'text';
+                            title.name = 'name';
+                            title.value = post.name;
+
+                            const category = document.createElement('span');
+                            category.style.color = 'orange';
+                            category.textContent = "{" + post.site_name + "}";
+
+                            const placementLabel = document.createElement('label');
+                            placementLabel.textContent = ' Placement: ';
+
+                            const placementInput = document.createElement('input');
+                            placementInput.type = 'number';
+                            placementInput.name = 'placement';
+                            placementInput.step = '1';
+                            placementInput.value = post.placement ?? '';
+                            attachMinGuard(placementInput, 0);
+                            placementLabel.append(placementInput);
+
+                            const br = document.createElement('br');
+
+                            const body = document.createElement('textarea');
+                            body.name = 'content';
+                            body.rows = 6;
+                            body.cols = 150;
+                            body.value = post.content;
+
+                            const button = document.createElement('button');
+                            button.type = 'submit';
+                            button.textContent = 'Zapisz';
+
+                            const deleteBtn = document.createElement('button');
+                            deleteBtn.type = 'button';
+                            deleteBtn.className = 'delete-post';
+                            deleteBtn.textContent = 'Usuń';
+
+                            const br2 = document.createElement('br');
+                            const br3 = document.createElement('br');
+
+                            form.append(title, category, placementLabel, br, body, button, deleteBtn, br2, br3);
+                            container.appendChild(form);
+                        }
+                    } catch (err) {
+                        container.textContent = 'Nie udało się wczytać treści z bazy.';
+                        console.error(err);
+                    }
+                }
+
+                loadPosts();
+            </script>
+        </main>
+    </section>
+
+    <script>
+        // SENDING
+
+        function parsePlacement(val) {
+            if (val === '' || val === null || val === undefined) return null;
+            const num = Number(val);
+            return Number.isInteger(num) ? num : null;
+        }
+
+        // 1. Dodawanie nowego wpisu (#postForm)
+        document.getElementById('postForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const payload = {
+                site_name: document.getElementById('cat').value,
+                name: document.getElementById('name').value,
+                content: document.getElementById('content').value,
+                placement: parsePlacement(document.getElementById('placement').value)
+            };
+
+            const res = await fetch('/api/posts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                alert('Błąd dodawania wpisu');
+                return;
+            }
+
+            alert('Dodano wpis');
+            e.target.reset();
+            loadPosts();
+        });
+
+        // 2. Edycja istniejących wpisów (formularze z klasą .edit w #posts)
+        document.getElementById('posts').addEventListener('submit', async (e) => {
+            const form = e.target.closest('form.edit');
+            if (!form) return;
+
+            e.preventDefault();
+
+            const id = form.dataset.id;
+            const raw = Object.fromEntries(new FormData(form));
+            const payload = {
+                ...raw,
+                placement: parsePlacement(raw.placement)
+            };
+
+            const res = await fetch(`/api/posts/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                alert(`Błąd zapisu wpisu #${id}`);
+                return;
+            }
+
+            alert(`Zapisano wpis #${id}`);
+        });
+
+        // 3. Usuwanie wpisu (przycisk .delete-post w formularzu .edit)
+        document.getElementById('posts').addEventListener('click', async (e) => {
+            const btn = e.target.closest('button.delete-post');
+            if (!btn) return;
+
+            const form = btn.closest('form.edit');
+            if (!form) return;
+
+            const id = form.dataset.id;
+            if (!confirm(`Na pewno usunąć wpis #${id}?`)) return;
+
+            const res = await fetch(`/api/posts/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (!res.ok) {
+                alert(`Błąd usuwania wpisu #${id}`);
+                return;
+            }
+
+            form.remove();
+        });
+    </script>
+</body>
+</html>

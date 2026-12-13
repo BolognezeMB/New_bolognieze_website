@@ -25,27 +25,42 @@
     
     <main>
         <div>
-            <h2>Na początek - o mnie</h2>
-            <p>
-                Mam na imię Michał i jestem uczniem 4 klasy technikum na kierunku "technik programista". Lubię muzykę z lat 70'-90' i gram na gitarze.
-            </p>
-        </div>
+            <script>
+    // Loading posts from the database
+    async function loadPosts() {
+    const container = document.getElementById('posts');
+    try {
+        const res = await fetch('/api/db/main');
+        if (!res.ok) throw new Error('Błąd odpowiedzi serwera');
 
-        <div>
-            <h2>O tej stronie</h2>
-            <p>
-                Strona ta jest pewnego rodzaju formą nauki dla mnie. Jest możliwością nauczenia się nowych rzeczy, języków, praktyk, mechanizmów. Poprzednia strona była napisana w PHP, ale odszedłem od tego języka ze względu na nowocześniejsze rozwiązania
-            </p>
-        </div>
-        
-        <div>
-            <h2>Minimalizm i brak designu</h2>
-            <p>
-                Żyjemy w świecie, gdzie wszystko musi być przebodźcowujące i migające i walące czymś po oczach. Ja mam inne podejście i nienawidzę nowoczesnego designu. Chcę aby ta strona była prosta, skupiając się przede wszystkim na treści i funkcjach, a nie na wyglądzie. To według mnie nie jest na tyle ważne by poświęcać na to za dużo czasu.
-            </p>
-            <p>
-                Szczególnie patrząc na przeznaczenie tej strony. Nie będę z niej robił niewiadomo czego :)
-            </p>
+        const data = await res.json();
+        container.innerHTML = '';
+
+        if (!data.posts || data.posts.length === 0) {
+            container.textContent = 'Brak wpisów.';
+            return;
+        }
+
+        for (const post of data.posts) {
+            const article = document.createElement('article');
+
+            const title = document.createElement('h2');
+            title.textContent = post.name;
+
+            const body = document.createElement('p');
+            body.textContent = post.content;
+
+            article.append(title, body);
+            container.appendChild(article);
+        }
+    } catch (err) {
+        container.textContent = 'Nie udało się wczytać treści z bazy.';
+        console.error(err);
+    }
+    }
+
+    loadPosts();
+</script>
         </div>
     </main>
     </section>

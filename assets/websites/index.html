@@ -28,15 +28,44 @@
     </header>
     
     <main>
-        <div>
-            <h2>Lorem</h2>
-            <p>Lorem ipsum dolor, sit amet consectetur adipisicing elit. Consequuntur natus est nisi ratione deleniti doloribus maxime consectetur quae necessitatibus tenetur nihil quo, molestiae pariatur unde nulla corporis accusantium veniam repellat.</p>
-        </div>
+        <div id="posts">Ładowanie...</div>
 
-        <div>
-            <h2>STRONA W BUDOWIE</h2>
-            <p>Narazie tyle :P</p>
-        </div>
+<script>
+    // Loading posts from the database
+    async function loadPosts() {
+    const container = document.getElementById('posts');
+    try {
+        const res = await fetch('/api/db/main');
+        if (!res.ok) throw new Error('Błąd odpowiedzi serwera');
+
+        const data = await res.json();
+        container.innerHTML = '';
+
+        if (!data.posts || data.posts.length === 0) {
+        container.textContent = 'Brak wpisów.';
+        return;
+        }
+
+        for (const post of data.posts) {
+        const article = document.createElement('article');
+
+        const title = document.createElement('h2');
+        title.textContent = post.name;
+
+        const body = document.createElement('p');
+        body.textContent = post.content;
+
+        article.append(title, body);
+        container.appendChild(article);
+        }
+    } catch (err) {
+        container.textContent = 'Nie udało się wczytać treści z bazy.';
+        console.error(err);
+    }
+    }
+
+    loadPosts();
+</script>
     </main>
     </section>
 </body>

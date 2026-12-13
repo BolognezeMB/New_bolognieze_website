@@ -30,7 +30,7 @@ section{
     width: 100%;
 }
 
-div{
+article{
     margin-top: 7%;
 }
 
@@ -63,6 +63,16 @@ h1, h2{
     color:rgb(235, 1, 101);
 }
 
+
+input, textarea, select{
+    background-color: black;
+    color: rgb(235, 1, 101);
+    font-size: large;
+
+}
+textarea{
+    color: white;
+}
 
 
 .ERROR{
