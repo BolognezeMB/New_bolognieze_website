@@ -185,6 +185,7 @@ app.put('/api/posts/:id', requireAdmin, async (req, res) => {
             UPDATE posts
             SET name = ${name},
                 content = ${content ?? ''},
+                site_name = COALESCE(${site_name || null}, site_name),
                 placement = ${parsedPlacement}
             WHERE id_post = ${id}
         `;
