@@ -34,6 +34,11 @@ app.use(express.urlencoded({ extended: true }));
 app.use(limiter);
 app.disable('x-powered-by');
 
+app.use((req, res, next) => {
+    console.log(req.method, req.url, req.ip || req.socket.remoteAddress);
+    next();
+});
+
 app.get('/css', (req, res) => {
     res.sendFile(path.join(ROOT, 'assets/websites/style.css'));
 });
@@ -86,7 +91,6 @@ app.get('/api/db/categories', requireAdmin, async (req, res) => {
 
 app.get('/api/db/:site', async (req, res) => {
     const site = String(req.params.site || '').trim().toUpperCase();
-    console.log("Get from site: " + site);
     if (!site) {
         return res.status(400).json({ error: 'Brak podstrony' });
     }
@@ -270,10 +274,7 @@ app.get('/dupaaa', (req, res) => {
 //  CAŁA RESZTA FUNKCJONALNOŚCI
 
 app.use(express.static(ROOT));
-/*
-app.use((req, res) => {
-    res.status(404).sendFile(path.join(ROOT, 'assets/errors/404.html'));
-}); */
+
 app.use((err, req, res, next) => {
 const statusCode =
         Number(err?.status || err?.statusCode) ||
