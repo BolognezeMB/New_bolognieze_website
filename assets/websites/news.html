@@ -54,7 +54,7 @@
                         for (const post of data.posts) {
                             const article = document.createElement('article');
                             article.style.textAlign = "center";
-                            article.style.border = "1px solid rgb(235, 1, 101)";
+                            article.style.borderLeft = "5px solid rgb(235, 1, 101)";
                             article.style.padding = "2%";
 
                             const title = document.createElement('h2');
@@ -64,7 +64,19 @@
                             const body = document.createElement('div');
                             body.innerHTML = post.content ?? '';
 
-                            article.append(title, body);
+                            const date = document.createElement('h5');
+                            date.innerText = new Date(post.created_at).toLocaleString('pl-PL');
+                            
+                            
+                            const upDate = document.createElement('h6');
+                            
+                            if(post.created_at != post.updated_at){
+                                upDate.innerText = "Edytowano: " + new Date(post.updated_at).toLocaleString('pl-PL');
+                            }
+                                
+
+
+                            article.append(title, body, date, upDate);
                             container.appendChild(article);
                         }
                     } catch (err) {

@@ -116,10 +116,10 @@ app.get('/api/db/:site', async (req, res) => {
 
     try {
         const rows = await db`
-            SELECT id_post, name, content, site_name, placement, created_at
+            SELECT id_post, name, content, site_name, placement, created_at, updated_at
             FROM posts
             WHERE site_name = ${site}
-            ORDER BY placement IS NULL, placement ASC, id_post DESC
+            ORDER BY placement ASC, created_at DESC
         `;
 
         if (rows.length === 0) {
