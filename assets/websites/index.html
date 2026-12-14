@@ -10,15 +10,12 @@
     <title>Bologneze</title>
 </head>
 <body>
-    <menu>
-        <!-- <img src="/assets/images/malinka.png" width="100px"> -->
-        <h1>Bologneze</h1>
-        <ul>
-            <li><a href="https://discord.gg/unqXeqAKdR" class="discord">Discord serwerowy</a></li>
-            <li><a href="/about">O stronie</a></li>
-            <li><a href="/hardware">Sprzęty</a></li>
-            <li><a href="/adminpanel">admin</a></li>
-        </ul>
+    <menu id="menu">Ładowanie...
+    <script>
+        fetch('/assets/menu.html')
+            .then(r => r.text())
+            .then(h => document.getElementById('menu').innerHTML = h);
+    </script>
     </menu>
 
     <section>

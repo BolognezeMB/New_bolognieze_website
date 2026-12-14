@@ -10,8 +10,8 @@ const app = express();
 const ROOT = __dirname;
 
 const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 200,
+    windowMs: 5 * 60 * 1000,
+    max: 250,
     standardHeaders: true,
     legacyHeaders: false,
 });
@@ -216,16 +216,33 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(ROOT, 'assets/websites/index.html'));
 });
 
-app.get('/about', (req, res) => {
-    res.sendFile(path.join(ROOT, 'assets/websites/about.html'));
+app.get('/:site', async (req, res, next) => {
+    const site = String(req.params.site || '').replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!site) {
+        return res.sendFile(path.join(ROOT, 'assets/websites/index.html'));
+    }
+    res.sendFile(path.join(ROOT, `assets/websites/${site}.html`), (err) => {
+        if (err) next(err);
+    });
 });
 
-app.get('/hardware', (req, res) => {
-    res.sendFile(path.join(ROOT, 'assets/websites/hardware.html'));
-});
-
-app.get('/adminpanel', (req, res) => {
+app.get('/admin/adminpanel', (req, res) => {
     res.sendFile(path.join(ROOT, 'assets/management/admin_panel.html'));
+});
+app.post('/api/admin/restart', (req, res, next) => {
+    console.log("[ SERVER RESTARTING ]");
+    const pass = req.header('x-admin-password');
+    if (!pass || pass !== process.env.ADMIN_PASSWORD) {
+        const err = new Error('Nieprawidłowe hasło administratora');
+        err.status = 401;
+        err.code = 'UNAUTHORIZED';
+        return next(err);
+    }
+
+    res.json({ ok: true, message: 'Restartowanie serwera...' });
+    setTimeout(() => {
+        process.exit(0);
+    }, 200);
 });
 
 //  TESTY
@@ -253,9 +270,36 @@ app.get('/dupaaa', (req, res) => {
 //  CAŁA RESZTA FUNKCJONALNOŚCI
 
 app.use(express.static(ROOT));
-
+/*
 app.use((req, res) => {
     res.status(404).sendFile(path.join(ROOT, 'assets/errors/404.html'));
+}); */
+app.use((err, req, res, next) => {
+const statusCode =
+        Number(err?.status || err?.statusCode) ||
+        (err?.type === 'entity.parse.failed' ? 400 : 500);
+
+    // code
+    const errorCode =
+        err?.code ||
+        err?.errno ||
+        err?.name ||
+        'UNKNOWN_ERROR';
+
+    // message
+    const message =
+        err?.message ||
+        (typeof err === 'string' ? err : 'Nieznany błąd serwera');
+
+    console.error(`[ERROR] status=${statusCode} code=${errorCode} msg="${message}"`, err);
+
+    const params = new URLSearchParams({
+        status: String(statusCode),
+        code: String(errorCode),
+        msg: String(message)
+    });
+
+    res.status(statusCode).redirect(`/assets/errors/error.html?${params.toString()}`);
 });
 
 const sslOptions = {

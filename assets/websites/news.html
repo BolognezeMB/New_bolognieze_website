@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="/assets/websites/style.css">
+    <link rel="icon" href="/assets/images/malinka_full.png">
+
+    <title>Bologneze</title>
+</head>
+<body>
+    <menu id="menu">Ładowanie...
+    <script>
+        fetch('/assets/menu.html')
+            .then(r => r.text())
+            .then(h => document.getElementById('menu').innerHTML = h);
+    </script>
+    </menu>
+
+    <section>
+        <header>
+            <h1>Strona główna Bologneze</h1>
+            <p>Autor: Tuptap</p>
+        </header>
+
+        <main>
+            <div id="posts">Ładowanie...</div>
+
+            <script>
+                // Loading posts from the database
+                async function loadPosts() {
+                    const container = document.getElementById('posts');
+                    try {
+                        const res = await fetch('/api/db/NEWS');
+
+                        if (res.status === 404) {
+                            container.textContent = 'Brak wpisów.';
+                            return;
+                        }
+
+                        if (!res.ok) {
+                            throw new Error(`HTTP ${res.status}`);
+                        }
+
+                        const data = await res.json();
+                        container.innerHTML = '';
+
+                        if (!data.posts || data.posts.length === 0) {
+                            container.textContent = 'Brak wpisów.';
+                            return;
+                        }
+
+                        for (const post of data.posts) {
+                            const article = document.createElement('article');
+                            article.style.textAlign = "center";
+                            article.style.border = "1px solid rgb(235, 1, 101)";
+                            article.style.padding = "2%";
+
+                            const title = document.createElement('h2');
+                            title.textContent = post.name;
+                            
+
+                            const body = document.createElement('div');
+                            body.innerHTML = post.content ?? '';
+
+                            article.append(title, body);
+                            container.appendChild(article);
+                        }
+                    } catch (err) {
+                        container.textContent = 'Nie udało się wczytać treści z bazy.';
+                        console.error(err);
+                    }
+                }
+
+                loadPosts();
+            </script>
+        </main>
+    </section>
+</body>
+</html>

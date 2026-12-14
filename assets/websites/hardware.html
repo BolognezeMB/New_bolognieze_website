@@ -5,16 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <link rel="stylesheet" href="/assets/websites/style.css">
-    <link rel="icon" href="/assets/images/malinka.png">
+    <link rel="icon" href="/assets/images/malinka_full.png">
 
     <title>Sprzęty</title>
 </head>
 <body>
-    <menu>
-        <h1>Bologneze</h1>
-        <ul>
-            <li><a href="/">Strona główna</a></li>
-        </ul>
+    <menu id="menu">Ładowanie...
+    <script>
+        fetch('/assets/menu.html')
+            .then(r => r.text())
+            .then(h => document.getElementById('menu').innerHTML = h);
+    </script>
     </menu>
     
     <section>

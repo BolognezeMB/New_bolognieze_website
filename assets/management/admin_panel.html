@@ -3,368 +3,514 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+
     <link rel="stylesheet" href="/assets/websites/style.css">
     <link rel="icon" href="/assets/images/malinka.png">
 
     <title>Bologneze Admin Panel</title>
 </head>
 <body>
-<script>
-    function getAdminPassword() {
-        return sessionStorage.getItem('admin_password') || '';
-    }
-
-    async function ensureAdminAuth() {
-        while (true) {
-            let password = getAdminPassword();
-
-            if (!password) {
-                password = window.prompt('Podaj hasło administratora:');
-                if (password === null) {
-                    window.location.href = '/';
-                    return;
-                }
-                password = password.trim();
-                if (!password) continue;
-            }
-
-            try {
-                const res = await fetch('/api/admin/verify', {
-                    method: 'POST',
-                    headers: { 'x-admin-password': password }
-                });
-
-                if (res.ok) {
-                    sessionStorage.setItem('admin_password', password);
-                    return;
-                }
-
-                sessionStorage.removeItem('admin_password');
-                const data = await res.json().catch(() => ({}));
-                alert(`Błąd logowania (${res.status}): ${data.error || 'Nieprawidłowe hasło'}`);
-                window.location.href="/";
-            } catch (err) {
-                sessionStorage.removeItem('admin_password');
-                alert('Błąd połączenia z serwerem podczas weryfikacji hasła.');
-                window.location.href = '/';
-                return;
-            }
-        }
-    }
-
-    //ensureAdminAuth();
-</script>
-
-    <menu>
-        <h1>Bologneze admin panel</h1>
-        <ul>
-            <li><a href="/">Strona główna</a></li>
-        </ul>
+    <menu id="menu">
+        <script>
+            fetch('/assets/menu.html')
+                .then(r => r.text())
+                .then(h => document.getElementById('menu').innerHTML = h);
+        </script>
     </menu>
     <section>
-    <header>
-        <h1>Admin panel bologneze</h1>
-    </header>
-
-    <main style="text-align: center;">
-    
-    <form id="postForm">
-        <h2>Nowy wpis</h2>
-        <label>
-        Kategoria:
-        <select id="cat" name="site_name" required>
-            <option value="">Ładowanie...</option>
-        </select>
-        </label>
+        <header>
+            <h1>Admin panel bologneze</h1>
+            <button type="button" id="restartServerBtn">Restartuj serwer</button>
 
         <script>
+        document.getElementById('restartServerBtn').addEventListener('click', async () => {
+            if (!confirm('Na pewno zrestartować serwer?')) return;
+
+            try {
+                const res = await fetch('/api/admin/restart', {
+                    method: 'POST',
+                    headers: { 'x-admin-password': getAdminPassword() }
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    redirectToError(
+                        res.status,
+                        data.code || `HTTP_${res.status}`,
+                        data.error || data.message || 'Nie udało się zrestartować serwera'
+                    );
+                    return;
+                }
+
+                alert('Serwer się restartuje. Odśwież stronę za kilka sekund.');
+            } catch (err) {
+                redirectToError(
+                    500,
+                    err?.code || 'RESTART_ERROR',
+                    err?.message || 'Błąd połączenia podczas restartu serwera'
+                );
+            }
+        });
+        </script>
+        </header>
+
+        <main style="text-align: center;">
+            <form id="postForm">
+                <h2>Nowy wpis</h2>
+                <label>
+                    Kategoria:
+                    <select id="cat" name="site_name" required>
+                        <option value="">Ładowanie...</option>
+                    </select>
+                </label>
+
+                <label>
+                    Tytuł wpisu:
+                    <input type="text" id="name" name="name" required>
+                </label>
+                <br>
+                <label>
+                    Treść:
+                    <textarea id="content" name="content" rows="6" cols="150" required></textarea>
+                </label>
+                <br>
+                <label>
+                    Placement:
+                    <input type="number" id="placement" name="placement" step="1" min="0">
+                </label>
+                <br>
+                <button type="submit">Dodaj wpis</button>
+            </form>
+
+            <br>
+            <div id="postControls">
+                <input type="search" id="searchPosts" placeholder="Szukaj po tytule, treści, kategorii lub ID...">
+                <select id="sortPosts">
+                    <option value="id_desc">Sortuj: Najnowsze (ID malejąco)</option>
+                    <option value="id_asc">Sortuj: Najstarsze (ID rosnąco)</option>
+                    <option value="placement_asc">Sortuj: Placement rosnąco</option>
+                    <option value="name_asc">Sortuj: Tytuł (A–Z)</option>
+                </select>
+            </div>
+
+            <h2>Zamieszcozne posty</h2>
+            <div id="posts">
+                Ładowanie zawartości...
+            </div>
+        </main>
+    </section>
+
+    <script>
+        let allPosts = [];
+
+        function redirectToError(status, code, msg) {
+            const params = new URLSearchParams({
+                status: String(status ?? 500),
+                code: String(code || 'ADMIN_ERROR'),
+                msg: String(msg || 'Nieznany błąd panelu administratora')
+            });
+            window.location.href = `/assets/errors/error.html?${params.toString()}`;
+        }
+
+        function getAdminPassword() {
+            return sessionStorage.getItem('admin_password') || '';
+        }
+
+        async function ensureAdminAuth() {
+            while (true) {
+                let password = getAdminPassword();
+
+                if (!password) {
+                    password = window.prompt('Podaj hasło administratora:');
+                    if (password === null) {
+                        window.location.href = '/';
+                        return;
+                    }
+                    password = password.trim();
+                    if (!password) continue;
+                }
+
+                try {
+                    const res = await fetch('/api/admin/verify', {
+                        method: 'POST',
+                        headers: { 'x-admin-password': password }
+                    });
+
+                    if (res.ok) {
+                        sessionStorage.setItem('admin_password', password);
+                        return;
+                    }
+
+                    sessionStorage.removeItem('admin_password');
+                    const data = await res.json().catch(() => ({}));
+                    redirectToError(
+                        res.status,
+                        data.code || 'AUTH_FAILED',
+                        data.error || data.message || 'Nieprawidłowe hasło'
+                    );
+                    return;
+                } catch (err) {
+                    sessionStorage.removeItem('admin_password');
+                    redirectToError(
+                        500,
+                        err?.code || 'NETWORK_ERROR',
+                        err?.message || 'Błąd połączenia z serwerem podczas weryfikacji hasła'
+                    );
+                    return;
+                }
+            }
+        }
+
         async function categoriesChoice() {
             const select = document.getElementById('cat');
             try {
-            const res = await fetch('/api/db/categories', {
-                headers: { 'x-admin-password': getAdminPassword() }
+                const res = await fetch('/api/db/categories', {
+                    headers: { 'x-admin-password': getAdminPassword() }
+                });
+                const data = await res.json().catch(() => ({}));
+
+                if (!res.ok) {
+                    redirectToError(
+                        res.status,
+                        data.code || `HTTP_${res.status}`,
+                        data.error || data.message || 'Nie udało się pobrać kategorii'
+                    );
+                    return;
+                }
+
+                const categories = data.values || [];
+                select.innerHTML = '';
+
+                if (categories.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'Brak kategorii';
+                    select.appendChild(opt);
+                    return;
+                }
+
+                for (const category of categories) {
+                    const option = document.createElement('option');
+                    option.value = category;
+                    option.textContent = category;
+                    select.appendChild(option);
+                }
+            } catch (err) {
+                redirectToError(
+                    500,
+                    err?.code || 'CATEGORIES_ERROR',
+                    err?.message || 'Nie udało się pobrać kategorii'
+                );
+            }
+        }
+
+        function attachMinGuard(input, minVal = 0) {
+            input.min = String(minVal);
+            input.addEventListener('input', () => {
+                if (input.value !== '' && Number(input.value) < minVal) {
+                    input.value = String(minVal);
+                }
             });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        }
 
-            const data = await res.json();
-            const categories = data.values || [];
+        attachMinGuard(document.getElementById('placement'), 0);
 
-            select.innerHTML = '';
+        function getFilteredAndSortedPosts() {
+            const query = (document.getElementById('searchPosts')?.value || '').trim().toLowerCase();
+            const sortBy = document.getElementById('sortPosts')?.value || 'id_desc';
 
-            if (categories.length === 0) {
-                const opt = document.createElement('option');
-                opt.value = '';
-                opt.textContent = 'Brak kategorii';
-                select.appendChild(opt);
+            const filtered = allPosts.filter((post) => {
+                if (!query) return true;
+                const idMatch = String(post.id_post ?? '').toLowerCase().includes(query);
+                const nameMatch = String(post.name ?? '').toLowerCase().includes(query);
+                const contentMatch = String(post.content ?? '').toLowerCase().includes(query);
+                const catMatch = String(post.site_name ?? '').toLowerCase().includes(query);
+                return idMatch || nameMatch || contentMatch || catMatch;
+            });
+
+            return [...filtered].sort((a, b) => {
+                switch (sortBy) {
+                    case 'id_asc':
+                        return Number(a.id_post) - Number(b.id_post);
+                    case 'placement_asc': {
+                        const pa = a.placement === null || a.placement === undefined || a.placement === '' ? Number.POSITIVE_INFINITY : Number(a.placement);
+                        const pb = b.placement === null || b.placement === undefined || b.placement === '' ? Number.POSITIVE_INFINITY : Number(b.placement);
+                        if (pa !== pb) return pa - pb;
+                        return Number(b.id_post) - Number(a.id_post);
+                    }
+                    case 'name_asc':
+                        return String(a.name || '').localeCompare(String(b.name || ''), 'pl', { sensitivity: 'base' });
+                    case 'id_desc':
+                    default:
+                        return Number(b.id_post) - Number(a.id_post);
+                }
+            });
+        }
+
+        function renderPosts() {
+            const container = document.getElementById('posts');
+            container.innerHTML = '';
+
+            if (!allPosts || allPosts.length === 0) {
+                container.textContent = 'Brak wpisów.';
                 return;
             }
 
-            for (const category of categories) {
-                const option = document.createElement('option');
-                option.value = category;
-                option.textContent = category;
-                select.appendChild(option);
+            const postsToRender = getFilteredAndSortedPosts();
+            if (postsToRender.length === 0) {
+                container.textContent = 'Brak wpisów pasujących do wyszukiwania.';
+                return;
             }
-            } catch (err) {
-            console.error('Błąd pobierania kategorii:', err);
-            select.innerHTML = '<option value="">Błąd ładowania</option>';
+
+            const catOptions = Array.from(document.getElementById('cat').options)
+                .map((o) => o.value)
+                .filter(Boolean);
+
+            for (const post of postsToRender) {
+                const form = document.createElement('form');
+                form.dataset.id = post.id_post;
+                form.method = 'post';
+                form.className = 'edit';
+
+                const title = document.createElement('input');
+                title.type = 'text';
+                title.name = 'name';
+                title.value = post.name;
+
+                const categorySelect = document.createElement('select');
+                categorySelect.name = 'site_name';
+                const availableCats = catOptions.length > 0 ? catOptions : [post.site_name];
+                for (const c of availableCats) {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.textContent = c;
+                    opt.selected = c === post.site_name;
+                    categorySelect.appendChild(opt);
+                }
+
+                const placementLabel = document.createElement('label');
+                placementLabel.textContent = ' Placement: ';
+
+                const placementInput = document.createElement('input');
+                placementInput.type = 'number';
+                placementInput.name = 'placement';
+                placementInput.step = '1';
+                placementInput.value = post.placement ?? '';
+                attachMinGuard(placementInput, 0);
+                placementLabel.append(placementInput);
+
+                const br = document.createElement('br');
+
+                const body = document.createElement('textarea');
+                body.name = 'content';
+                body.rows = 10;
+                body.cols = 150;
+                body.value = post.content;
+
+                const button = document.createElement('button');
+                button.type = 'submit';
+                button.textContent = 'Zapisz';
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.className = 'delete-post';
+                deleteBtn.textContent = 'Usuń';
+
+                const br2 = document.createElement('br');
+                const br3 = document.createElement('br');
+
+                form.append(title, categorySelect, placementLabel, br, body, button, deleteBtn, br2, br3);
+                container.appendChild(form);
             }
         }
 
-        //categoriesChoice();
-        </script>
-        <label>
-            Tytuł wpisu:
-            <input type="text" id="name" name="name" required>
-        </label>
-        <br>
-        <label>
-            Treść:
-            <textarea id="content" name="content" rows="6" cols="150" required></textarea>
-        </label>
-        <br>
-        <label>
-            Placement:
-            <input type="number" id="placement" name="placement" step="1" min="0">
-        </label>
-        <br>
-        <button type="submit">Dodaj wpis</button>
-    </form>
-    <br>
-    <h2>Zamieszcozne posty</h2>
-    <div id="posts">
-        Ładowanie zawartości...
-    </div>
+        async function loadPosts() {
+            const container = document.getElementById('posts');
+            try {
+                const res = await fetch('/api/db/ALL');
+                const data = await res.json().catch(() => ({}));
 
-    <script>
-    function attachMinGuard(input, minVal = 0) {
-        input.min = String(minVal);
-        input.addEventListener('input', () => {
-            if (input.value !== '' && Number(input.value) < minVal) {
-                input.value = String(minVal);
+                if (!res.ok) {
+                    redirectToError(
+                        res.status,
+                        data.code || `HTTP_${res.status}`,
+                        data.error || data.message || 'Nie udało się wczytać treści z bazy'
+                    );
+                    return;
+                }
+
+                allPosts = Array.isArray(data.posts) ? data.posts : [];
+                renderPosts();
+            } catch (err) {
+                container.textContent = '';
+                redirectToError(
+                    500,
+                    err?.code || 'POSTS_LOAD_ERROR',
+                    err?.message || 'Nie udało się wczytać treści z bazy'
+                );
+            }
+        }
+
+        document.getElementById('searchPosts').addEventListener('input', renderPosts);
+        document.getElementById('sortPosts').addEventListener('change', renderPosts);
+
+        function parsePlacement(val) {
+            if (val === '' || val === null || val === undefined) return null;
+            const num = Number(val);
+            return Number.isInteger(num) && num >= 0 ? num : NaN;
+        }
+
+        async function readErrorPayload(res, fallbackCode, fallbackMsg) {
+            const data = await res.json().catch(() => ({}));
+            return {
+                status: res.status,
+                code: data.code || `HTTP_${res.status}` || fallbackCode,
+                msg: data.error || data.message || fallbackMsg
+            };
+        }
+
+        // 1. Dodawanie nowego wpisu (#postForm)
+        document.getElementById('postForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const placement = parsePlacement(document.getElementById('placement').value);
+            if (Number.isNaN(placement)) {
+                redirectToError(400, 'INVALID_PLACEMENT', 'Placement musi być liczbą całkowitą >= 0');
+                return;
+            }
+
+            const payload = {
+                site_name: document.getElementById('cat').value,
+                name: document.getElementById('name').value,
+                content: document.getElementById('content').value,
+                placement
+            };
+
+            try {
+                const res = await fetch('/api/posts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': getAdminPassword()
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    const errPayload = await readErrorPayload(res, 'POST_CREATE_ERROR', 'Błąd dodawania wpisu');
+                    redirectToError(errPayload.status, errPayload.code, errPayload.msg);
+                    return;
+                }
+
+                alert('Dodano wpis');
+                e.target.reset();
+                await categoriesChoice();
+                await loadPosts();
+            } catch (err) {
+                redirectToError(
+                    500,
+                    err?.code || 'POST_CREATE_NETWORK_ERROR',
+                    err?.message || 'Błąd połączenia podczas dodawania wpisu'
+                );
             }
         });
-    }
 
-    attachMinGuard(document.getElementById('placement'), 0);
+        // 2. Edycja istniejących wpisów (formularze z klasą .edit w #posts)
+        document.getElementById('posts').addEventListener('submit', async (e) => {
+            const form = e.target.closest('form.edit');
+            if (!form) return;
 
-    // Loading posts from the database
-    async function loadPosts() {
-    const container = document.getElementById('posts');
-    try {
-        const res = await fetch('/api/db/ALL');
-        if (!res.ok) throw new Error('Błąd odpowiedzi serwera');
+            e.preventDefault();
 
-        const data = await res.json();
-        container.innerHTML = '';
+            const id = Number(form.dataset.id);
+            const raw = Object.fromEntries(new FormData(form));
+            const placement = parsePlacement(raw.placement);
 
-        if (!data.posts || data.posts.length === 0) {
-            container.textContent = 'Brak wpisów.';
-            return;
-        }
-
-        const catOptions = Array.from(document.getElementById('cat').options)
-            .map((o) => o.value)
-            .filter(Boolean);
-
-        for (const post of data.posts) {
-            const form = document.createElement('form');
-            form.dataset.id = post.id_post;
-            form.method = "post";
-            form.className = "edit";
-
-            const title = document.createElement('input');
-            title.type = 'text';
-            title.name = 'name';
-            title.value = post.name;
-
-            const categorySelect = document.createElement('select');
-            categorySelect.name = 'site_name';
-            const availableCats = catOptions.length > 0 ? catOptions : [post.site_name];
-            for (const c of availableCats) {
-                const opt = document.createElement('option');
-                opt.value = c;
-                opt.textContent = c;
-                opt.selected = c === post.site_name;
-                categorySelect.appendChild(opt);
+            if (Number.isNaN(placement)) {
+                redirectToError(400, 'INVALID_PLACEMENT', 'Placement musi być liczbą całkowitą >= 0');
+                return;
             }
 
-            const placementLabel = document.createElement('label');
-            placementLabel.textContent = ' Placement: ';
+            const payload = {
+                ...raw,
+                placement
+            };
 
-            const placementInput = document.createElement('input');
-            placementInput.type = 'number';
-            placementInput.name = 'placement';
-            placementInput.step = '1';
-            placementInput.value = post.placement ?? '';
-            attachMinGuard(placementInput, 0);
-            placementLabel.append(placementInput);
+            try {
+                const res = await fetch(`/api/posts/${id}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': getAdminPassword()
+                    },
+                    body: JSON.stringify(payload)
+                });
 
-            const br = document.createElement('br');
+                if (!res.ok) {
+                    const errPayload = await readErrorPayload(res, 'POST_UPDATE_ERROR', `Błąd zapisu wpisu #${id}`);
+                    redirectToError(errPayload.status, errPayload.code, errPayload.msg);
+                    return;
+                }
 
-            const body = document.createElement('textarea');
-            body.name = 'content';
-            body.rows = 10;
-            body.cols = 150;
-            body.value = post.content;
+                const idx = allPosts.findIndex((p) => Number(p.id_post) === id);
+                if (idx !== -1) {
+                    allPosts[idx] = { ...allPosts[idx], ...payload };
+                }
 
-            const button = document.createElement('button');
-            button.type = 'submit';
-            button.textContent = 'Zapisz';
+                alert(`Zapisano wpis #${id}`);
+                renderPosts();
+            } catch (err) {
+                redirectToError(
+                    500,
+                    err?.code || 'POST_UPDATE_NETWORK_ERROR',
+                    err?.message || `Błąd połączenia podczas zapisu wpisu #${id}`
+                );
+            }
+        });
 
-            const deleteBtn = document.createElement('button');
-            deleteBtn.type = 'button';
-            deleteBtn.className = 'delete-post';
-            deleteBtn.textContent = 'Usuń';
+        // 3. Usuwanie wpisu (przycisk .delete-post w formularzu .edit)
+        document.getElementById('posts').addEventListener('click', async (e) => {
+            const btn = e.target.closest('button.delete-post');
+            if (!btn) return;
 
-            const br2 = document.createElement('br');
-            const br3 = document.createElement('br');
+            const form = btn.closest('form.edit');
+            if (!form) return;
 
-            form.append(title, categorySelect, placementLabel, br, body, button, deleteBtn, br2, br3);
-            container.appendChild(form);
+            const id = Number(form.dataset.id);
+            if (!confirm(`Na pewno usunąć wpis #${id}?`)) return;
+
+            try {
+                const res = await fetch(`/api/posts/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'x-admin-password': getAdminPassword()
+                    }
+                });
+
+                if (!res.ok) {
+                    const errPayload = await readErrorPayload(res, 'POST_DELETE_ERROR', `Błąd usuwania wpisu #${id}`);
+                    redirectToError(errPayload.status, errPayload.code, errPayload.msg);
+                    return;
+                }
+
+                allPosts = allPosts.filter((p) => Number(p.id_post) !== id);
+                form.remove();
+            } catch (err) {
+                redirectToError(
+                    500,
+                    err?.code || 'POST_DELETE_NETWORK_ERROR',
+                    err?.message || `Błąd połączenia podczas usuwania wpisu #${id}`
+                );
+            }
+        });
+
+        async function initAdminPanel() {
+            await ensureAdminAuth();
+            await categoriesChoice();
+            await loadPosts();
         }
-    } catch (err) {
-        container.textContent = 'Nie udało się wczytać treści z bazy.';
-        console.error(err);
-    }
-    }
 
-    //categoriesChoice().then(() => loadPosts());
-</script>
-    
-    </main>
-    </section>
+        initAdminPanel();
+    </script>
 </body>
 </html>
-
-
-<script>
-    // SENDING
-
-    function parsePlacement(val) {
-        if (val === '' || val === null || val === undefined) return null;
-        const num = Number(val);
-        return Number.isInteger(num) && num >= 0 ? num : NaN;
-    }
-
-    async function getErrorMessage(res, fallback) {
-        try {
-            const body = await res.json();
-            return body.error || fallback;
-        } catch {
-            return fallback;
-        }
-    }
-
-    // 1. Dodawanie nowego wpisu (#postForm)
-    document.getElementById('postForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        const placement = parsePlacement(document.getElementById('placement').value);
-        if (Number.isNaN(placement)) {
-            alert('Placement musi być liczbą całkowitą >= 0');
-            return;
-        }
-
-        const payload = {
-            site_name: document.getElementById('cat').value,
-            name: document.getElementById('name').value,
-            content: document.getElementById('content').value,
-            placement
-        };
-
-        const res = await fetch('/api/posts', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-admin-password': getAdminPassword()
-            },
-            body: JSON.stringify(payload)
-        });
-
-        if (!res.ok) {
-            alert(await getErrorMessage(res, 'Błąd dodawania wpisu'));
-            return;
-        }
-
-        alert('Dodano wpis');
-        e.target.reset();
-        await categoriesChoice();
-        await loadPosts();
-    });
-
-    // 2. Edycja istniejących wpisów (formularze z klasą .edit w #posts)
-    document.getElementById('posts').addEventListener('submit', async (e) => {
-        const form = e.target.closest('form.edit');
-        if (!form) return;
-
-        e.preventDefault();
-
-        const id = form.dataset.id;
-        const raw = Object.fromEntries(new FormData(form));
-        const placement = parsePlacement(raw.placement);
-
-        if (Number.isNaN(placement)) {
-            alert('Placement musi być liczbą całkowitą >= 0');
-            return;
-        }
-
-        const payload = {
-            ...raw,
-            placement
-        };
-
-        const res = await fetch(`/api/posts/${id}`, {
-            method: 'PUT',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-admin-password': getAdminPassword()
-            },
-            body: JSON.stringify(payload)
-        });
-
-        if (!res.ok) {
-            alert(await getErrorMessage(res, `Błąd zapisu wpisu #${id}`));
-            return;
-        }
-
-        alert(`Zapisano wpis #${id}`);
-    });
-
-    // 3. Usuwanie wpisu (przycisk .delete-post w formularzu .edit)
-    document.getElementById('posts').addEventListener('click', async (e) => {
-        const btn = e.target.closest('button.delete-post');
-        if (!btn) return;
-
-        const form = btn.closest('form.edit');
-        if (!form) return;
-
-        const id = form.dataset.id;
-        if (!confirm(`Na pewno usunąć wpis #${id}?`)) return;
-
-        const res = await fetch(`/api/posts/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'x-admin-password': getAdminPassword()
-            }
-        });
-
-        if (!res.ok) {
-            alert(await getErrorMessage(res, `Błąd usuwania wpisu #${id}`));
-            return;
-        }
-
-        form.remove();
-    });
-
-
-
-    async function initAdminPanel() {
-        await ensureAdminAuth();
-        await categoriesChoice();
-        await loadPosts();
-    }
-
-    initAdminPanel();
-</script>

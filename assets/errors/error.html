@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="/assets/websites/style.css">
+    <link rel="icon" href="/assets/images/malinka.png">
+
+    <title id="errTitle">ERROR</title>
+</head>
+<body style="
+height: auto; min-height: auto;
+">
+    <section class="ERROR">
+        <h1 id="errHeading">ERROR</h1>
+        <h4 id="errStat"></h4>
+        <h6 id="errMsg"></h6>
+        <a href="/">Strona główna</a>
+    </section>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('code') || '500';
+        const msg = params.get('msg') || 'Nieznany błąd serwera';
+        const status = params.get('status') || 'Nieznany błąd serwera';
+
+        document.title = `ERROR ${status}`;
+        document.getElementById('errHeading').textContent = `ERROR ${status}`;
+        document.getElementById('errStat').textContent = code;
+        document.getElementById('errMsg').textContent = msg;
+    </script>
+</body>
+</html>
